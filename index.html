@@ -1,803 +1,347 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  Layout, 
-  Lightbulb, 
-  Trash2, 
-  ArrowRight, 
-  CheckCircle, 
-  Clock, 
-  AlertCircle,
-  Save,
-  X,
-  Code,
-  Zap,
-  Settings,
-  Tag,
-  Search,
-  Filter
-} from 'lucide-react';
-
-// --- DADOS DO RELATÓRIO C4 LIVE TRACKER ---
-
-const COLOR_PALETTE = [
-  { name: 'Azul', css: 'bg-blue-100 text-blue-700 border-blue-200' },
-  { name: 'Roxo', css: 'bg-purple-100 text-purple-700 border-purple-200' },
-  { name: 'Vermelho', css: 'bg-red-100 text-red-700 border-red-200' },
-  { name: 'Laranja', css: 'bg-orange-100 text-orange-700 border-orange-200' },
-  { name: 'Verde', css: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  { name: 'Rosa', css: 'bg-pink-100 text-pink-700 border-pink-200' },
-  { name: 'Cinza', css: 'bg-slate-100 text-slate-700 border-slate-200' },
-  { name: 'Amarelo', css: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
-  { name: 'Indigo', css: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
-];
-
-// Categorias baseadas nos Módulos do Relatório
-const REPORT_TAGS = [
-  { id: 'admin', label: 'Painel Admin', color: COLOR_PALETTE[1].css }, // Roxo
-  { id: 'franqueada', label: 'Franqueada', color: COLOR_PALETTE[5].css }, // Rosa
-  { id: 'revendedora', label: 'Revendedora', color: COLOR_PALETTE[3].css }, // Laranja
-  { id: 'rev_pro', label: 'Revendedora PRO', color: COLOR_PALETTE[2].css }, // Vermelho
-  { id: 'caixinha', label: 'Caixinha ERP', color: COLOR_PALETTE[4].css }, // Verde
-  { id: 'geral', label: 'Geral / Outros', color: COLOR_PALETTE[0].css }, // Azul
-];
-
-// Tarefas extraídas do Relatório de 21/01/2026
-const REPORT_TASKS = [
-  // CRÍTICO (🔴)
-  { id: 'ADM-01', title: '🔴 [ADM-01] Dashboard Admin Real', description: 'Integrar dashboard com tabela de vendas real. Atualmente mostra R$ 0,00.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'ADM-02', title: '🔴 [ADM-02] Botão Pagar Comissão', description: 'Criar funcionalidade para marcar comissão como PAGA no admin.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'ADM-03', title: '🔴 [ADM-03] Página Relatórios', description: 'Habilitar página /admin/relatorios que está desabilitada.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'FRQ-01', title: '🔴 [FRQ-01] Email Confirmação', description: 'Cliente não recebe email ao confirmar pedido.', tagId: 'franqueada', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'FRQ-02', title: '🔴 [FRQ-02] WhatsApp Automático', description: 'Implementar notificações de status do pedido via WPP.', tagId: 'franqueada', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-01', title: '🔴 [REV-01] Checkout com Pagamento', description: 'Catálogo só finaliza por WhatsApp. Precisa ter opção de pagar online.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-02', title: '🔴 [REV-02] Registrar Vendas WPP', description: 'Vendas via WhatsApp não ficam salvas no sistema.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-03', title: '🔴 [REV-03] Sistema Comissões', description: 'Não existe sistema de comissões para revendedoras comuns.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-04', title: '🔴 [REV-04] Histórico de Vendas', description: 'Revendedora não consegue ver histórico de vendas.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'PRO-01', title: '🔴 [PRO-01] Login Revendedora PRO', description: 'Verificar se tela de login /login/revendedorapro existe e funciona.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'PRO-02', title: '🔴 [PRO-02] Fluxo Cadastro PRO', description: 'Definir como revendedora comum vira PRO (Upgrade).', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'PRO-03', title: '🔴 [PRO-03] Dashboard PRO Real', description: 'Integrar vendas e comissões reais no dashboard PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'CXA-01', title: '🔴 [CXA-01] Testar Débito Carteira', description: 'Validar se está debitando corretamente do saldo ao reservar.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'CXA-02', title: '🔴 [CXA-02] Configurar CEP Origem', description: 'Definir CEP da franqueadora para cálculo de frete.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
-
-  // IMPORTANTE (🟠)
-  { id: 'ADM-04', title: '🟠 [ADM-04] Etiquetas Melhor Envio', description: 'Integrar API para geração de etiquetas de envio.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'ADM-05', title: '🟠 [ADM-05] Expedição Completa', description: 'Fluxo de separação -> embalagem -> envio.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'FRQ-03', title: '🟠 [FRQ-03] Exportar Relatórios', description: 'Exportar relatórios de vendas em Excel/PDF.', tagId: 'franqueada', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-05', title: '🟠 [REV-05] Dashboard Rev. Real', description: 'Taxa de conversão e dados reais no dashboard.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-06', title: '🟠 [REV-06] Carrinho Abandonado', description: 'Enviar msg automática após X horas de abandono.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'PRO-04', title: '🟠 [PRO-04] Vendas PRO', description: 'Listar vendas reais no painel PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'PRO-05', title: '🟠 [PRO-05] Comissões PRO', description: 'Calcular e exibir comissões no painel PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'PRO-06', title: '🟠 [PRO-06] Checkout PRO', description: 'Testar fluxo completo de pagamento na loja PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'CXA-03', title: '🟠 [CXA-03] Cron Expiradas', description: 'Job para processar caixinhas após 15 dias.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'CXA-04', title: '🟠 [CXA-04] Etiqueta Caixinha', description: 'Gerar etiqueta Melhor Envio para caixinhas fechadas.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
-
-  // MÉDIO (🟡)
-  { id: 'ADM-06', title: '🟡 [ADM-06] Migration Analytics', description: 'Verificar se tabelas de analytics foram criadas.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-07', title: '🟡 [REV-07] Auto-ativar Produtos', description: 'Produtos novos devem aparecer automaticamente.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'REV-08', title: '🟡 [REV-08] Validar Estoque Var.', description: 'Carrinho deve validar estoque por tamanho/variação.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'CXA-05', title: '🟡 [CXA-05] Notificação Prazo', description: 'Avisar revendedora sobre vencimento da caixinha.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'GER-01', title: '🟡 [GER-01] Notificação Banner', description: 'Avisar quando banner for aprovado.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'GER-02', title: '🟡 [GER-02] Conteúdo Academy', description: 'Inserir conteúdo nos tutoriais.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
-
-  // BAIXO (🟢)
-  { id: 'GER-03', title: '🟢 [GER-03] Evolution API', description: 'Integrar Evolution API para WhatsApp.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'GER-04', title: '🟢 [GER-04] Dash Conversão', description: 'Calcular taxa de conversão real.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
-  { id: 'GER-05', title: '🟢 [GER-05] Email Marketing', description: 'Integração com ferramenta de email marketing.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
-];
-
-export default function App() {
-  const [activeTab, setActiveTab] = useState('board');
-  const [tasks, setTasks] = useState(REPORT_TASKS);
-  const [ideas, setIdeas] = useState([]);
-  const [tags, setTags] = useState(REPORT_TAGS);
-  
-  // ESTADO DO FILTRO
-  const [activeFilter, setActiveFilter] = useState('all');
-  
-  // Modais
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  
-  // ESTADO DE EDIÇÃO (Novo)
-  const [editingTaskId, setEditingTaskId] = useState(null);
-
-  // Estado para nova/edição de tarefa
-  const [newTask, setNewTask] = useState({
-    title: '',
-    description: '',
-    tagId: '',
-    status: 'todo'
-  });
-
-  // Estado para nova ideia
-  const [newIdea, setNewIdea] = useState('');
-
-  // Estados para gerenciamento de categorias (Settings)
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryColor, setNewCategoryColor] = useState(COLOR_PALETTE[0].css);
-
-  // --- Efeitos de Carga e Salvamento (LocalStorage) ---
-
-  useEffect(() => {
-    const savedTasks = localStorage.getItem('c4_tracker_v2_tasks');
-    const savedIdeas = localStorage.getItem('c4_tracker_v2_ideas');
-    const savedTags = localStorage.getItem('c4_tracker_v2_tags');
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C4 Franquias | DevTracker</title>
     
-    if (savedTasks) {
-      setTasks(JSON.parse(savedTasks));
-    } else {
-      setTasks(REPORT_TASKS);
-    }
-
-    if (savedIdeas) setIdeas(JSON.parse(savedIdeas));
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     
-    if (savedTags) {
-      setTags(JSON.parse(savedTags));
-    } else {
-      setTags(REPORT_TAGS);
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem('c4_tracker_v2_tasks', JSON.stringify(tasks));
-  }, [tasks]);
-
-  useEffect(() => {
-    localStorage.setItem('c4_tracker_v2_ideas', JSON.stringify(ideas));
-  }, [ideas]);
-
-  useEffect(() => {
-    localStorage.setItem('c4_tracker_v2_tags', JSON.stringify(tags));
-  }, [tags]);
-
-  // --- LÓGICA DE FILTRO INTELIGENTE ---
-  
-  // Tarefas filtradas (baseado no filtro ativo)
-  const filteredTasks = activeFilter === 'all' 
-    ? tasks 
-    : tasks.filter(t => t.tagId === activeFilter);
-
-  // Métricas reativas (mudam conforme o filtro)
-  const stats = {
-    todo: filteredTasks.filter(t => t.status === 'todo').length,
-    doing: filteredTasks.filter(t => t.status === 'doing').length,
-    done: filteredTasks.filter(t => t.status === 'done').length,
-    total: filteredTasks.length
-  };
-  
-  const progress = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100);
-
-  // --- Lógica de Tarefas ---
-
-  const handleOpenNewTask = () => {
-    // Limpa o estado para uma nova tarefa
-    setEditingTaskId(null);
-    const preSelectedTag = activeFilter !== 'all' ? activeFilter : (tags.length > 0 ? tags[0].id : 'geral');
-    setNewTask({ 
-      title: '', 
-      description: '', 
-      tagId: preSelectedTag, 
-      status: 'todo' 
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEditTask = (task) => {
-    // Preenche o estado com os dados da tarefa clicada
-    setEditingTaskId(task.id);
-    setNewTask({
-      title: task.title,
-      description: task.description || '',
-      tagId: task.tagId,
-      status: task.status
-    });
-    setIsModalOpen(true);
-  };
-
-  const saveTask = (e) => {
-    e.preventDefault();
-    if (!newTask.title.trim()) return;
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
-    const selectedTagId = newTask.tagId || (tags.length > 0 ? tags[0].id : 'geral');
+    <!-- Estilos Globais -->
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
 
-    if (editingTaskId) {
-      // MODO EDIÇÃO: Atualiza a tarefa existente
-      setTasks(tasks.map(t => 
-        t.id === editingTaskId 
-          ? { ...t, ...newTask, tagId: selectedTagId } 
-          : t
-      ));
-    } else {
-      // MODO CRIAÇÃO: Adiciona nova tarefa
-      const task = {
-        id: Date.now(),
-        ...newTask,
-        tagId: selectedTagId,
-        createdAt: new Date().toLocaleDateString('pt-BR')
-      };
-      setTasks([...tasks, task]);
-    }
-    
-    setIsModalOpen(false);
-    setEditingTaskId(null);
-    setNewTask({ title: '', description: '', tagId: '', status: 'todo' });
-  };
+    <!-- React e Babel para rodar direto no navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
 
-  const moveTask = (id, newStatus, e) => {
-    if (e) e.stopPropagation(); // Impede que abra o modal de edição ao clicar na seta
-    setTasks(tasks.map(t => t.id === id ? { ...t, status: newStatus } : t));
-  };
+    <div id="root"></div>
 
-  const deleteTask = (id, e) => {
-    if (e) e.stopPropagation(); // Impede que abra o modal de edição ao clicar na lixeira
-    if (window.confirm('Tem certeza que deseja remover esta tarefa?')) {
-      setTasks(tasks.filter(t => t.id !== id));
-    }
-  };
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
+        import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+        // Importando ícones do Lucide via ESM
+        import { 
+            Plus, Layout, Lightbulb, Trash2, ArrowRight, CheckCircle, 
+            Clock, AlertCircle, Save, X, Code, Zap, Settings, Tag, Search, Filter 
+        } from 'https://esm.sh/lucide-react@0.344.0';
 
-  // --- Lógica de Ideias ---
+        // --- DADOS E CÓDIGO DO SISTEMA ---
 
-  const addIdea = (e) => {
-    e.preventDefault();
-    if (!newIdea.trim()) return;
-    
-    const idea = {
-      id: Date.now(),
-      content: newIdea,
-      timestamp: new Date().toLocaleString('pt-BR')
-    };
-    
-    setIdeas([idea, ...ideas]);
-    setNewIdea('');
-  };
+        const COLOR_PALETTE = [
+            { name: 'Azul', css: 'bg-blue-100 text-blue-700 border-blue-200' },
+            { name: 'Roxo', css: 'bg-purple-100 text-purple-700 border-purple-200' },
+            { name: 'Vermelho', css: 'bg-red-100 text-red-700 border-red-200' },
+            { name: 'Laranja', css: 'bg-orange-100 text-orange-700 border-orange-200' },
+            { name: 'Verde', css: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+            { name: 'Rosa', css: 'bg-pink-100 text-pink-700 border-pink-200' },
+            { name: 'Cinza', css: 'bg-slate-100 text-slate-700 border-slate-200' },
+            { name: 'Amarelo', css: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
+            { name: 'Indigo', css: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
+        ];
 
-  const promoteIdeaToTask = (idea) => {
-    const task = {
-      id: Date.now(),
-      title: idea.content,
-      description: 'Gerado a partir do Caderno de Ideias',
-      tagId: tags.length > 0 ? tags[0].id : 'geral',
-      status: 'todo',
-      createdAt: new Date().toLocaleDateString('pt-BR')
-    };
-    setTasks([...tasks, task]);
-    setIdeas(ideas.filter(i => i.id !== idea.id));
-    setActiveTab('board');
-  };
+        const REPORT_TAGS = [
+            { id: 'admin', label: 'Painel Admin', color: COLOR_PALETTE[1].css },
+            { id: 'franqueada', label: 'Franqueada', color: COLOR_PALETTE[5].css },
+            { id: 'revendedora', label: 'Revendedora', color: COLOR_PALETTE[3].css },
+            { id: 'rev_pro', label: 'Revendedora PRO', color: COLOR_PALETTE[2].css },
+            { id: 'caixinha', label: 'Caixinha ERP', color: COLOR_PALETTE[4].css },
+            { id: 'geral', label: 'Geral / Outros', color: COLOR_PALETTE[0].css },
+        ];
 
-  const deleteIdea = (id) => {
-    setIdeas(ideas.filter(i => i.id !== id));
-  };
+        const REPORT_TASKS = [
+            { id: 'ADM-01', title: '🔴 [ADM-01] Dashboard Admin Real', description: 'Integrar dashboard com tabela de vendas real. Atualmente mostra R$ 0,00.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'ADM-02', title: '🔴 [ADM-02] Botão Pagar Comissão', description: 'Criar funcionalidade para marcar comissão como PAGA no admin.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'ADM-03', title: '🔴 [ADM-03] Página Relatórios', description: 'Habilitar página /admin/relatorios que está desabilitada.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'FRQ-01', title: '🔴 [FRQ-01] Email Confirmação', description: 'Cliente não recebe email ao confirmar pedido.', tagId: 'franqueada', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'FRQ-02', title: '🔴 [FRQ-02] WhatsApp Automático', description: 'Implementar notificações de status do pedido via WPP.', tagId: 'franqueada', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-01', title: '🔴 [REV-01] Checkout com Pagamento', description: 'Catálogo só finaliza por WhatsApp. Precisa ter opção de pagar online.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-02', title: '🔴 [REV-02] Registrar Vendas WPP', description: 'Vendas via WhatsApp não ficam salvas no sistema.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-03', title: '🔴 [REV-03] Sistema Comissões', description: 'Não existe sistema de comissões para revendedoras comuns.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-04', title: '🔴 [REV-04] Histórico de Vendas', description: 'Revendedora não consegue ver histórico de vendas.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'PRO-01', title: '🔴 [PRO-01] Login Revendedora PRO', description: 'Verificar se tela de login /login/revendedorapro existe e funciona.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'PRO-02', title: '🔴 [PRO-02] Fluxo Cadastro PRO', description: 'Definir como revendedora comum vira PRO (Upgrade).', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'PRO-03', title: '🔴 [PRO-03] Dashboard PRO Real', description: 'Integrar vendas e comissões reais no dashboard PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'CXA-01', title: '🔴 [CXA-01] Testar Débito Carteira', description: 'Validar se está debitando corretamente do saldo ao reservar.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'CXA-02', title: '🔴 [CXA-02] Configurar CEP Origem', description: 'Definir CEP da franqueadora para cálculo de frete.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'ADM-04', title: '🟠 [ADM-04] Etiquetas Melhor Envio', description: 'Integrar API para geração de etiquetas de envio.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'ADM-05', title: '🟠 [ADM-05] Expedição Completa', description: 'Fluxo de separação -> embalagem -> envio.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'FRQ-03', title: '🟠 [FRQ-03] Exportar Relatórios', description: 'Exportar relatórios de vendas em Excel/PDF.', tagId: 'franqueada', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-05', title: '🟠 [REV-05] Dashboard Rev. Real', description: 'Taxa de conversão e dados reais no dashboard.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-06', title: '🟠 [REV-06] Carrinho Abandonado', description: 'Enviar msg automática após X horas de abandono.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'PRO-04', title: '🟠 [PRO-04] Vendas PRO', description: 'Listar vendas reais no painel PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'PRO-05', title: '🟠 [PRO-05] Comissões PRO', description: 'Calcular e exibir comissões no painel PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'PRO-06', title: '🟠 [PRO-06] Checkout PRO', description: 'Testar fluxo completo de pagamento na loja PRO.', tagId: 'rev_pro', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'CXA-03', title: '🟠 [CXA-03] Cron Expiradas', description: 'Job para processar caixinhas após 15 dias.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'CXA-04', title: '🟠 [CXA-04] Etiqueta Caixinha', description: 'Gerar etiqueta Melhor Envio para caixinhas fechadas.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'ADM-06', title: '🟡 [ADM-06] Migration Analytics', description: 'Verificar se tabelas de analytics foram criadas.', tagId: 'admin', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-07', title: '🟡 [REV-07] Auto-ativar Produtos', description: 'Produtos novos devem aparecer automaticamente.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'REV-08', title: '🟡 [REV-08] Validar Estoque Var.', description: 'Carrinho deve validar estoque por tamanho/variação.', tagId: 'revendedora', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'CXA-05', title: '🟡 [CXA-05] Notificação Prazo', description: 'Avisar revendedora sobre vencimento da caixinha.', tagId: 'caixinha', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'GER-01', title: '🟡 [GER-01] Notificação Banner', description: 'Avisar quando banner for aprovado.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'GER-02', title: '🟡 [GER-02] Conteúdo Academy', description: 'Inserir conteúdo nos tutoriais.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'GER-03', title: '🟢 [GER-03] Evolution API', description: 'Integrar Evolution API para WhatsApp.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'GER-04', title: '🟢 [GER-04] Dash Conversão', description: 'Calcular taxa de conversão real.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
+            { id: 'GER-05', title: '🟢 [GER-05] Email Marketing', description: 'Integração com ferramenta de email marketing.', tagId: 'geral', status: 'todo', createdAt: '21/01/2026' },
+        ];
 
-  // --- Lógica de Categorias (Tags) ---
+        function App() {
+            const [activeTab, setActiveTab] = useState('board');
+            const [tasks, setTasks] = useState(REPORT_TASKS);
+            const [ideas, setIdeas] = useState([]);
+            const [tags, setTags] = useState(REPORT_TAGS);
+            const [activeFilter, setActiveFilter] = useState('all');
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+            const [editingTaskId, setEditingTaskId] = useState(null);
+            const [newTask, setNewTask] = useState({ title: '', description: '', tagId: '', status: 'todo' });
+            const [newIdea, setNewIdea] = useState('');
+            const [newCategoryName, setNewCategoryName] = useState('');
+            const [newCategoryColor, setNewCategoryColor] = useState(COLOR_PALETTE[0].css);
 
-  const addCategory = (e) => {
-    e.preventDefault();
-    if (!newCategoryName.trim()) return;
+            useEffect(() => {
+                const savedTasks = localStorage.getItem('c4_tracker_v2_tasks');
+                const savedIdeas = localStorage.getItem('c4_tracker_v2_ideas');
+                const savedTags = localStorage.getItem('c4_tracker_v2_tags');
+                
+                if (savedTasks) setTasks(JSON.parse(savedTasks));
+                else setTasks(REPORT_TASKS);
 
-    const newTag = {
-      id: `custom_${Date.now()}`,
-      label: newCategoryName,
-      color: newCategoryColor
-    };
+                if (savedIdeas) setIdeas(JSON.parse(savedIdeas));
+                if (savedTags) setTags(JSON.parse(savedTags));
+                else setTags(REPORT_TAGS);
+            }, []);
 
-    setTags([...tags, newTag]);
-    setNewCategoryName('');
-  };
+            useEffect(() => { localStorage.setItem('c4_tracker_v2_tasks', JSON.stringify(tasks)); }, [tasks]);
+            useEffect(() => { localStorage.setItem('c4_tracker_v2_ideas', JSON.stringify(ideas)); }, [ideas]);
+            useEffect(() => { localStorage.setItem('c4_tracker_v2_tags', JSON.stringify(tags)); }, [tags]);
 
-  const deleteCategory = (tagId) => {
-    if (tags.length <= 1) {
-      alert("Você precisa ter pelo menos uma categoria.");
-      return;
-    }
-    if (window.confirm('Excluir esta categoria? Tarefas com ela ficarão sem cor.')) {
-      setTags(tags.filter(t => t.id !== tagId));
-      // Se a categoria deletada for o filtro atual, volta para 'all'
-      if (activeFilter === tagId) setActiveFilter('all');
-    }
-  };
+            const filteredTasks = activeFilter === 'all' ? tasks : tasks.filter(t => t.tagId === activeFilter);
+            const stats = {
+                todo: filteredTasks.filter(t => t.status === 'todo').length,
+                doing: filteredTasks.filter(t => t.status === 'doing').length,
+                done: filteredTasks.filter(t => t.status === 'done').length,
+                total: filteredTasks.length
+            };
+            const progress = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100);
 
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
-      {/* Header */}
-      <header className="bg-slate-900 text-white p-4 shadow-lg sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-blue-600 p-2 rounded-lg">
-              <Code size={24} className="text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">C4 Franquias <span className="text-slate-400 font-normal">| DevTracker 2.1</span></h1>
-              <p className="text-xs text-slate-400 hidden md:block">Filtro de Bolinhas Ativado</p>
-            </div>
-          </div>
+            const handleOpenNewTask = () => {
+                setEditingTaskId(null);
+                const preSelectedTag = activeFilter !== 'all' ? activeFilter : (tags.length > 0 ? tags[0].id : 'geral');
+                setNewTask({ title: '', description: '', tagId: preSelectedTag, status: 'todo' });
+                setIsModalOpen(true);
+            };
 
-          <div className="flex items-center gap-2">
-            <div className="flex bg-slate-800 p-1 rounded-lg mr-2">
-              <button 
-                onClick={() => setActiveTab('board')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all ${activeTab === 'board' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
-              >
-                <Layout size={18} />
-                <span className="hidden sm:inline">Fluxo</span>
-              </button>
-              <button 
-                onClick={() => setActiveTab('ideas')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all ${activeTab === 'ideas' ? 'bg-amber-500 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
-              >
-                <Lightbulb size={18} />
-                <span className="hidden sm:inline">Ideias</span>
-              </button>
-            </div>
-            
-            <button 
-              onClick={() => setIsSettingsOpen(true)}
-              className="p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
-              title="Gerenciar Categorias"
-            >
-              <Settings size={20} />
-            </button>
-          </div>
-        </div>
-      </header>
+            const handleOpenEditTask = (task) => {
+                setEditingTaskId(task.id);
+                setNewTask({ title: task.title, description: task.description || '', tagId: task.tagId, status: task.status });
+                setIsModalOpen(true);
+            };
 
-      <main className="max-w-7xl mx-auto p-4 md:p-6">
-        
-        {/* Barra de Progresso (Reflete o filtro atual) */}
-        {activeTab === 'board' && (
-          <div className="mb-8 grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-              <div>
-                <p className="text-sm text-slate-500 font-medium">Progresso {activeFilter !== 'all' ? '(Filtrado)' : 'Geral'}</p>
-                <p className="text-2xl font-bold text-slate-800">{progress}%</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center">
-                <Zap size={20} className="text-blue-600" />
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-              <div>
-                <p className="text-sm text-slate-500 font-medium">Pendentes</p>
-                <p className="text-2xl font-bold text-slate-800">{stats.todo}</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-orange-50 flex items-center justify-center">
-                <Clock size={20} className="text-orange-600" />
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-              <div>
-                <p className="text-sm text-slate-500 font-medium">Em Andamento</p>
-                <p className="text-2xl font-bold text-slate-800">{stats.doing}</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-purple-50 flex items-center justify-center">
-                <AlertCircle size={20} className="text-purple-600" />
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-              <div>
-                <p className="text-sm text-slate-500 font-medium">Concluídas</p>
-                <p className="text-2xl font-bold text-slate-800">{stats.done}</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-emerald-50 flex items-center justify-center">
-                <CheckCircle size={20} className="text-emerald-600" />
-              </div>
-            </div>
-          </div>
-        )}
+            const saveTask = (e) => {
+                e.preventDefault();
+                if (!newTask.title.trim()) return;
+                const selectedTagId = newTask.tagId || (tags.length > 0 ? tags[0].id : 'geral');
 
-        {/* --- VIEW: BOARD KANBAN --- */}
-        {activeTab === 'board' && (
-          <div>
-            {/* Header com Botão Nova Tarefa */}
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
-                Quadro de Tarefas 
-                <span className="text-xs font-normal text-slate-400 bg-slate-100 px-2 py-1 rounded-full">{filteredTasks.length} items</span>
-              </h2>
-              <button 
-                onClick={handleOpenNewTask}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
-              >
-                <Plus size={18} />
-                Nova Tarefa
-              </button>
-            </div>
+                if (editingTaskId) {
+                    setTasks(tasks.map(t => t.id === editingTaskId ? { ...t, ...newTask, tagId: selectedTagId } : t));
+                } else {
+                    const task = { id: Date.now(), ...newTask, tagId: selectedTagId, createdAt: new Date().toLocaleDateString('pt-BR') };
+                    setTasks([...tasks, task]);
+                }
+                setIsModalOpen(false);
+                setEditingTaskId(null);
+                setNewTask({ title: '', description: '', tagId: '', status: 'todo' });
+            };
 
-            {/* --- ÁREA DE FILTROS (BOLINHAS) --- */}
-            <div className="mb-6 overflow-x-auto pb-2 scrollbar-hide">
-              <div className="flex gap-2 min-w-max">
-                <button
-                  onClick={() => setActiveFilter('all')}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 border ${
-                    activeFilter === 'all' 
-                      ? 'bg-slate-800 text-white border-slate-800 shadow-md' 
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <Filter size={14} />
-                  Todas
-                </button>
-                <div className="w-[1px] h-8 bg-slate-200 mx-1"></div>
-                {tags.map(tag => (
-                  <button
-                    key={tag.id}
-                    onClick={() => setActiveFilter(tag.id)}
-                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 border ${
-                      activeFilter === tag.id 
-                        ? 'bg-white shadow-md ring-2 ring-slate-400 border-transparent scale-105' 
-                        : 'bg-white border-slate-200 opacity-70 hover:opacity-100 hover:shadow-sm'
-                    }`}
-                  >
-                    {/* A Bolinha Colorida */}
-                    <span className={`w-3 h-3 rounded-full ${tag.color.split(' ')[0]} border border-black/10`}></span>
-                    <span className="text-slate-700">{tag.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            const moveTask = (id, newStatus, e) => {
+                if(e) e.stopPropagation();
+                setTasks(tasks.map(t => t.id === id ? { ...t, status: newStatus } : t));
+            };
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 overflow-x-auto pb-4">
-              
-              {/* COLUNA: A FAZER */}
-              <Column 
-                title="A Fazer" 
-                count={stats.todo} 
-                status="todo" 
-                tasks={filteredTasks} 
-                tags={tags}
-                headerColor="bg-slate-200 border-slate-300 text-slate-700"
-                dotColor="bg-slate-500"
-                bodyColor="bg-slate-100/50"
-                onMove={moveTask}
-                onDelete={deleteTask}
-                onEdit={handleOpenEditTask}
-              />
+            const deleteTask = (id, e) => {
+                if(e) e.stopPropagation();
+                if (window.confirm('Tem certeza que deseja remover esta tarefa?')) {
+                    setTasks(tasks.filter(t => t.id !== id));
+                }
+            };
 
-              {/* COLUNA: FAZENDO */}
-              <Column 
-                title="Em Andamento" 
-                count={stats.doing} 
-                status="doing" 
-                tasks={filteredTasks} 
-                tags={tags}
-                headerColor="bg-blue-50 border-blue-200 text-blue-800"
-                dotColor="bg-blue-500 animate-pulse"
-                bodyColor="bg-blue-50/30"
-                onMove={moveTask}
-                onDelete={deleteTask}
-                onEdit={handleOpenEditTask}
-              />
+            const addIdea = (e) => {
+                e.preventDefault();
+                if (!newIdea.trim()) return;
+                const idea = { id: Date.now(), content: newIdea, timestamp: new Date().toLocaleString('pt-BR') };
+                setIdeas([idea, ...ideas]);
+                setNewIdea('');
+            };
 
-              {/* COLUNA: FEITO */}
-              <Column 
-                title="Concluído" 
-                count={stats.done} 
-                status="done" 
-                tasks={filteredTasks} 
-                tags={tags}
-                headerColor="bg-emerald-50 border-emerald-200 text-emerald-800"
-                dotColor="bg-emerald-500"
-                bodyColor="bg-emerald-50/30"
-                onMove={moveTask}
-                onDelete={deleteTask}
-                onEdit={handleOpenEditTask}
-              />
+            const promoteIdeaToTask = (idea) => {
+                const task = { id: Date.now(), title: idea.content, description: 'Gerado a partir do Caderno de Ideias', tagId: tags.length > 0 ? tags[0].id : 'geral', status: 'todo', createdAt: new Date().toLocaleDateString('pt-BR') };
+                setTasks([...tasks, task]);
+                setIdeas(ideas.filter(i => i.id !== idea.id));
+                setActiveTab('board');
+            };
 
-            </div>
-          </div>
-        )}
+            const deleteIdea = (id) => {
+                setIdeas(ideas.filter(i => i.id !== id));
+            };
 
-        {/* --- VIEW: IDEIAS E NOTAS --- */}
-        {activeTab === 'ideas' && (
-          <div className="animate-in fade-in duration-300">
-            <div className="mb-8 max-w-2xl mx-auto bg-white p-6 rounded-xl shadow-sm border border-amber-100">
-              <h2 className="text-lg font-semibold text-amber-800 mb-4 flex items-center gap-2">
-                <Lightbulb size={20} />
-                Capturar Nova Ideia
-              </h2>
-              <form onSubmit={addIdea} className="flex flex-col gap-3">
-                <textarea
-                  value={newIdea}
-                  onChange={(e) => setNewIdea(e.target.value)}
-                  placeholder="Teve uma ideia? Escreva aqui rápido para não esquecer..."
-                  className="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 min-h-[100px] resize-none"
-                />
-                <button 
-                  type="submit" 
-                  disabled={!newIdea.trim()}
-                  className="self-end bg-amber-500 hover:bg-amber-600 text-white px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                  <Save size={18} /> Salvar Ideia
-                </button>
-              </form>
-            </div>
+            const addCategory = (e) => {
+                e.preventDefault();
+                if (!newCategoryName.trim()) return;
+                const newTag = { id: `custom_${Date.now()}`, label: newCategoryName, color: newCategoryColor };
+                setTags([...tags, newTag]);
+                setNewCategoryName('');
+            };
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {ideas.map((idea) => (
-                <div key={idea.id} className="bg-yellow-50 p-6 rounded-xl shadow-sm border border-yellow-200 relative group hover:shadow-md transition-shadow">
-                  <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                     <button 
-                      onClick={() => promoteIdeaToTask(idea)}
-                      title="Transformar em Tarefa"
-                      className="p-1.5 bg-blue-100 text-blue-600 rounded hover:bg-blue-200"
-                    >
-                      <Layout size={16} />
-                    </button>
-                    <button 
-                      onClick={() => deleteIdea(idea.id)}
-                      className="p-1.5 bg-red-100 text-red-600 rounded hover:bg-red-200"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                  <p className="text-slate-700 whitespace-pre-wrap mb-4 font-medium leading-relaxed font-handwriting">
-                    "{idea.content}"
-                  </p>
-                  <div className="text-xs text-slate-400 border-t border-yellow-200 pt-3 flex items-center gap-1">
-                    <Clock size={12} /> {idea.timestamp}
-                  </div>
+            const deleteCategory = (tagId) => {
+                if (tags.length <= 1) { alert("Você precisa ter pelo menos uma categoria."); return; }
+                if (window.confirm('Excluir esta categoria? Tarefas com ela ficarão sem cor.')) {
+                    setTags(tags.filter(t => t.id !== tagId));
+                    if (activeFilter === tagId) setActiveFilter('all');
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
+                    <header className="bg-slate-900 text-white p-4 shadow-lg sticky top-0 z-20">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-blue-600 p-2 rounded-lg"><Code size={24} className="text-white" /></div>
+                                <div>
+                                    <h1 className="text-xl font-bold tracking-tight">C4 Franquias <span className="text-slate-400 font-normal">| DevTracker 2.1</span></h1>
+                                    <p className="text-xs text-slate-400 hidden md:block">Versão Web (GitHub Pages)</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <div className="flex bg-slate-800 p-1 rounded-lg mr-2">
+                                    <button onClick={() => setActiveTab('board')} className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all ${activeTab === 'board' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}><Layout size={18} /><span className="hidden sm:inline">Fluxo</span></button>
+                                    <button onClick={() => setActiveTab('ideas')} className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all ${activeTab === 'ideas' ? 'bg-amber-500 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}><Lightbulb size={18} /><span className="hidden sm:inline">Ideias</span></button>
+                                </div>
+                                <button onClick={() => setIsSettingsOpen(true)} className="p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"><Settings size={20} /></button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-7xl mx-auto p-4 md:p-6">
+                        {activeTab === 'board' && (
+                            <div className="animate-in fade-in duration-300">
+                                <div className="mb-8 grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between"><div><p className="text-sm text-slate-500 font-medium">Progresso {activeFilter !== 'all' ? '(Filtrado)' : 'Geral'}</p><p className="text-2xl font-bold text-slate-800">{progress}%</p></div><div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center"><Zap size={20} className="text-blue-600" /></div></div>
+                                    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between"><div><p className="text-sm text-slate-500 font-medium">Pendentes</p><p className="text-2xl font-bold text-slate-800">{stats.todo}</p></div><div className="h-10 w-10 rounded-full bg-orange-50 flex items-center justify-center"><Clock size={20} className="text-orange-600" /></div></div>
+                                    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between"><div><p className="text-sm text-slate-500 font-medium">Em Andamento</p><p className="text-2xl font-bold text-slate-800">{stats.doing}</p></div><div className="h-10 w-10 rounded-full bg-purple-50 flex items-center justify-center"><AlertCircle size={20} className="text-purple-600" /></div></div>
+                                    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between"><div><p className="text-sm text-slate-500 font-medium">Concluídas</p><p className="text-2xl font-bold text-slate-800">{stats.done}</p></div><div className="h-10 w-10 rounded-full bg-emerald-50 flex items-center justify-center"><CheckCircle size={20} className="text-emerald-600" /></div></div>
+                                </div>
+
+                                <div className="flex justify-between items-center mb-4">
+                                    <h2 className="text-xl font-semibold text-slate-800 flex items-center gap-2">Quadro de Tarefas <span className="text-xs font-normal text-slate-400 bg-slate-100 px-2 py-1 rounded-full">{filteredTasks.length} items</span></h2>
+                                    <button onClick={handleOpenNewTask} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"><Plus size={18} />Nova Tarefa</button>
+                                </div>
+
+                                <div className="mb-6 overflow-x-auto pb-2 scrollbar-hide">
+                                    <div className="flex gap-2 min-w-max">
+                                        <button onClick={() => setActiveFilter('all')} className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 border ${activeFilter === 'all' ? 'bg-slate-800 text-white border-slate-800 shadow-md' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}><Filter size={14} />Todas</button>
+                                        <div className="w-[1px] h-8 bg-slate-200 mx-1"></div>
+                                        {tags.map(tag => (
+                                            <button key={tag.id} onClick={() => setActiveFilter(tag.id)} className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 border ${activeFilter === tag.id ? 'bg-white shadow-md ring-2 ring-slate-400 border-transparent scale-105' : 'bg-white border-slate-200 opacity-70 hover:opacity-100 hover:shadow-sm'}`}><span className={`w-3 h-3 rounded-full ${tag.color.split(' ')[0]} border border-black/10`}></span><span className="text-slate-700">{tag.label}</span></button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 overflow-x-auto pb-4">
+                                    <Column title="A Fazer" count={stats.todo} status="todo" tasks={filteredTasks} tags={tags} headerColor="bg-slate-200 border-slate-300 text-slate-700" dotColor="bg-slate-500" bodyColor="bg-slate-100/50" onMove={moveTask} onDelete={deleteTask} onEdit={handleOpenEditTask} />
+                                    <Column title="Em Andamento" count={stats.doing} status="doing" tasks={filteredTasks} tags={tags} headerColor="bg-blue-50 border-blue-200 text-blue-800" dotColor="bg-blue-500 animate-pulse" bodyColor="bg-blue-50/30" onMove={moveTask} onDelete={deleteTask} onEdit={handleOpenEditTask} />
+                                    <Column title="Concluído" count={stats.done} status="done" tasks={filteredTasks} tags={tags} headerColor="bg-emerald-50 border-emerald-200 text-emerald-800" dotColor="bg-emerald-500" bodyColor="bg-emerald-50/30" onMove={moveTask} onDelete={deleteTask} onEdit={handleOpenEditTask} />
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'ideas' && (
+                            <div className="animate-in fade-in duration-300">
+                                <div className="mb-8 max-w-2xl mx-auto bg-white p-6 rounded-xl shadow-sm border border-amber-100">
+                                    <h2 className="text-lg font-semibold text-amber-800 mb-4 flex items-center gap-2"><Lightbulb size={20} />Capturar Nova Ideia</h2>
+                                    <form onSubmit={addIdea} className="flex flex-col gap-3">
+                                        <textarea value={newIdea} onChange={(e) => setNewIdea(e.target.value)} placeholder="Teve uma ideia? Escreva aqui rápido para não esquecer..." className="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 min-h-[100px] resize-none" />
+                                        <button type="submit" disabled={!newIdea.trim()} className="self-end bg-amber-500 hover:bg-amber-600 text-white px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"><Save size={18} /> Salvar Ideia</button>
+                                    </form>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {ideas.map((idea) => (
+                                        <div key={idea.id} className="bg-yellow-50 p-6 rounded-xl shadow-sm border border-yellow-200 relative group hover:shadow-md transition-shadow">
+                                            <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity"><button onClick={() => promoteIdeaToTask(idea)} className="p-1.5 bg-blue-100 text-blue-600 rounded hover:bg-blue-200"><Layout size={16} /></button><button onClick={() => deleteIdea(idea.id)} className="p-1.5 bg-red-100 text-red-600 rounded hover:bg-red-200"><Trash2 size={16} /></button></div>
+                                            <p className="text-slate-700 whitespace-pre-wrap mb-4 font-medium leading-relaxed font-handwriting">"{idea.content}"</p>
+                                            <div className="text-xs text-slate-400 border-t border-yellow-200 pt-3 flex items-center gap-1"><Clock size={12} /> {idea.timestamp}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* MODAIS */}
+                    {isModalOpen && (
+                        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+                            <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
+                                <div className="flex justify-between items-center mb-6"><h3 className="text-xl font-bold text-slate-800">{editingTaskId ? 'Editar Tarefa' : 'Nova Tarefa'}</h3><button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button></div>
+                                <form onSubmit={saveTask} className="space-y-4">
+                                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Título</label><input type="text" value={newTask.title} onChange={(e) => setNewTask({...newTask, title: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500" autoFocus /></div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+                                        <div className="flex gap-2"><select value={newTask.tagId} onChange={(e) => setNewTask({...newTask, tagId: e.target.value})} className="flex-1 p-2.5 border border-slate-300 rounded-lg bg-white"><option value="" disabled>Selecione...</option>{tags.map((tag) => (<option key={tag.id} value={tag.id}>{tag.label}</option>))}</select><button type="button" onClick={() => {setIsModalOpen(false); setIsSettingsOpen(true);}} className="p-2.5 border border-slate-300 rounded-lg"><Settings size={20} /></button></div>
+                                    </div>
+                                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label><textarea value={newTask.description} onChange={(e) => setNewTask({...newTask, description: e.target.value})} className="w-full p-3 border border-slate-300 rounded-lg h-40 resize-none" /></div>
+                                    <div className="flex gap-3 pt-4"><button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-4 py-2 border border-slate-300 rounded-lg">Cancelar</button><button type="submit" disabled={!newTask.title.trim()} className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg disabled:opacity-50">{editingTaskId ? 'Salvar' : 'Criar'}</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {isSettingsOpen && (
+                        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+                            <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 animate-in zoom-in-95 duration-200">
+                                <div className="flex justify-between items-center mb-6 border-b pb-4"><h3 className="text-xl font-bold flex gap-2"><Settings size={20} /> Gerenciar Categorias</h3><button onClick={() => setIsSettingsOpen(false)}><X size={24} /></button></div>
+                                <div className="mb-6"><h4 className="text-sm font-semibold mb-3">Nova Categoria</h4><form onSubmit={addCategory} className="flex flex-col gap-3 p-4 bg-slate-50 border rounded-lg"><input type="text" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Nome..." className="w-full p-2 border rounded" /><div className="flex gap-2 flex-wrap">{COLOR_PALETTE.map((c) => (<button key={c.name} type="button" onClick={() => setNewCategoryColor(c.css)} className={`w-8 h-8 rounded-full border-2 ${c.css.split(' ')[0]} ${newCategoryColor === c.css ? 'border-slate-800' : 'border-transparent'}`} />))}</div><button type="submit" disabled={!newCategoryName.trim()} className="bg-slate-800 text-white py-2 rounded text-sm disabled:opacity-50">Adicionar</button></form></div>
+                                <div><h4 className="text-sm font-semibold mb-3">Existentes</h4><div className="max-h-60 overflow-y-auto space-y-2">{tags.map(tag => (<div key={tag.id} className="flex justify-between p-3 border rounded shadow-sm"><span className={`px-2 py-0.5 rounded text-xs font-bold uppercase border ${tag.color}`}>{tag.label}</span><button onClick={() => deleteCategory(tag.id)} className="text-slate-300 hover:text-red-500"><Trash2 size={16} /></button></div>))}</div></div>
+                            </div>
+                        </div>
+                    )}
                 </div>
-              ))}
-              {ideas.length === 0 && (
-                <div className="col-span-full text-center py-12 text-slate-400">
-                  <Lightbulb size={48} className="mx-auto mb-4 text-slate-200" />
-                  <p>Seu banco de ideias está vazio.</p>
+            );
+        }
+
+        // Componentes Auxiliares
+        function Column({ title, count, status, tasks, tags, headerColor, dotColor, bodyColor, onMove, onDelete, onEdit }) {
+            return (
+                <div className="flex flex-col gap-4 min-w-[300px]">
+                    <div className={`flex items-center justify-between p-3 rounded-t-lg border-b-2 ${headerColor}`}><span className="font-semibold flex items-center gap-2"><div className={`w-2 h-2 rounded-full ${dotColor}`}></div> {title}</span><span className="bg-white/50 text-slate-700 text-xs px-2 py-0.5 rounded-full font-bold">{count}</span></div>
+                    <div className={`${bodyColor} p-2 rounded-b-lg min-h-[200px] flex flex-col gap-3`}>{tasks.filter(t => t.status === status).map(task => (<TaskCard key={task.id} task={task} tags={tags} onMove={onMove} onDelete={onDelete} onEdit={onEdit} />))}{count === 0 && <div className="h-full flex items-center justify-center p-6 text-slate-400 border-2 border-dashed rounded-lg text-sm">Vazio</div>}</div>
                 </div>
-              )}
-            </div>
-          </div>
-        )}
+            );
+        }
 
-      </main>
-
-      {/* MODAL NOVA/EDITAR TAREFA */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold text-slate-800">
-                {editingTaskId ? 'Editar Tarefa' : 'Nova Tarefa'}
-              </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X size={24} />
-              </button>
-            </div>
-            
-            <form onSubmit={saveTask} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Título da Tarefa</label>
-                <input
-                  type="text"
-                  value={newTask.title}
-                  onChange={(e) => setNewTask({...newTask, title: e.target.value})}
-                  placeholder="Ex: Integração API de Pagamento"
-                  className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  autoFocus
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria (Módulo)</label>
-                <div className="flex gap-2">
-                  <select
-                    value={newTask.tagId}
-                    onChange={(e) => setNewTask({...newTask, tagId: e.target.value})}
-                    className="flex-1 p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                  >
-                    <option value="" disabled>Selecione uma categoria...</option>
-                    {tags.map((tag) => (
-                      <option key={tag.id} value={tag.id}>{tag.label}</option>
-                    ))}
-                  </select>
-                  <button 
-                    type="button"
-                    onClick={() => {setIsModalOpen(false); setIsSettingsOpen(true);}}
-                    className="p-2.5 border border-slate-300 rounded-lg text-slate-500 hover:bg-slate-50"
-                    title="Gerenciar Categorias"
-                  >
-                    <Settings size={20} />
-                  </button>
+        function TaskCard({ task, tags, onMove, onDelete, onEdit }) {
+            const tagData = tags.find(t => t.id === task.tagId) || { label: 'Geral', color: 'bg-slate-100 text-slate-500 border-slate-200' };
+            return (
+                <div onClick={() => onEdit(task)} className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 group hover:shadow-md transition-all relative cursor-pointer hover:border-blue-300">
+                    <div className="flex justify-between items-start mb-2"><span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${tagData.color}`}>{tagData.label}</span><button onClick={(e) => onDelete(task.id, e)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 p-1"><Trash2 size={14} /></button></div>
+                    <h4 className="font-semibold text-slate-800 mb-1 leading-tight">{task.title}</h4>
+                    {task.description && <p className="text-sm text-slate-500 line-clamp-3 mb-3 whitespace-pre-line">{task.description}</p>}
+                    <div className="flex items-center justify-between pt-2 mt-2 border-t border-slate-100"><span className="text-[10px] text-slate-400">{task.createdAt}</span><div className="flex gap-1">{task.status !== 'todo' && <button onClick={(e) => onMove(task.id, task.status === 'done' ? 'doing' : 'todo', e)} className="p-1 hover:bg-slate-100 rounded text-slate-500"><ArrowRight size={16} className="rotate-180" /></button>}{task.status !== 'done' && <button onClick={(e) => onMove(task.id, task.status === 'todo' ? 'doing' : 'done', e)} className="p-1 hover:bg-blue-50 rounded text-blue-600 font-bold"><ArrowRight size={16} /></button>}</div></div>
                 </div>
-              </div>
+            );
+        }
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Descrição / Detalhes</label>
-                <textarea
-                  value={newTask.description}
-                  onChange={(e) => setNewTask({...newTask, description: e.target.value})}
-                  placeholder="Escreva aqui os detalhes técnicos, checklist ou observações..."
-                  className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-40 resize-none leading-relaxed"
-                />
-              </div>
+        // Renderização React 18
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
 
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={!newTask.title.trim()}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50"
-                >
-                  {editingTaskId ? 'Salvar Alterações' : 'Criar Tarefa'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL CONFIGURAÇÕES (GERENCIAR CATEGORIAS) */}
-      {isSettingsOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
-              <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <Settings size={20} className="text-slate-500"/>
-                Gerenciar Categorias
-              </h3>
-              <button onClick={() => setIsSettingsOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X size={24} />
-              </button>
-            </div>
-
-            <div className="mb-6">
-              <h4 className="text-sm font-semibold text-slate-700 mb-3">Adicionar Nova Categoria</h4>
-              <form onSubmit={addCategory} className="flex flex-col gap-3 p-4 bg-slate-50 rounded-lg border border-slate-200">
-                <div>
-                  <label className="text-xs text-slate-500 mb-1 block">Nome da Categoria</label>
-                  <input 
-                    type="text" 
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    placeholder="Ex: Urgente, Banco de Dados..."
-                    className="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-slate-500 mb-2 block">Cor da Etiqueta</label>
-                  <div className="flex flex-wrap gap-2">
-                    {COLOR_PALETTE.map((color) => (
-                      <button
-                        key={color.name}
-                        type="button"
-                        onClick={() => setNewCategoryColor(color.css)}
-                        className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 ${color.css.split(' ')[0]} ${newCategoryColor === color.css ? 'border-slate-800 ring-2 ring-slate-300' : 'border-transparent'}`}
-                        title={color.name}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <button 
-                  type="submit"
-                  disabled={!newCategoryName.trim()}
-                  className="mt-2 bg-slate-800 text-white py-2 rounded text-sm font-medium hover:bg-slate-700 disabled:opacity-50 transition-colors"
-                >
-                  Adicionar Categoria
-                </button>
-              </form>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-slate-700 mb-3">Categorias Existentes</h4>
-              <div className="max-h-60 overflow-y-auto pr-2 space-y-2">
-                {tags.map(tag => (
-                  <div key={tag.id} className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded shadow-sm group hover:border-slate-300 transition-colors">
-                    <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase border ${tag.color}`}>
-                      {tag.label}
-                    </span>
-                    <button 
-                      onClick={() => deleteCategory(tag.id)}
-                      className="text-slate-300 hover:text-red-500 p-1 rounded hover:bg-red-50 transition-colors"
-                      title="Excluir Categoria"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
-  );
-}
-
-// Componentes Auxiliares
-
-function Column({ title, count, status, tasks, tags, headerColor, dotColor, bodyColor, onMove, onDelete, onEdit }) {
-  return (
-    <div className="flex flex-col gap-4 min-w-[300px]">
-      <div className={`flex items-center justify-between p-3 rounded-t-lg border-b-2 ${headerColor}`}>
-        <span className="font-semibold flex items-center gap-2">
-          <div className={`w-2 h-2 rounded-full ${dotColor}`}></div> {title}
-        </span>
-        <span className="bg-white/50 text-slate-700 text-xs px-2 py-0.5 rounded-full font-bold">{count}</span>
-      </div>
-      <div className={`${bodyColor} p-2 rounded-b-lg min-h-[200px] flex flex-col gap-3`}>
-        {tasks.filter(t => t.status === status).map(task => (
-          <TaskCard 
-            key={task.id} 
-            task={task} 
-            tags={tags} 
-            onMove={onMove} 
-            onDelete={onDelete} 
-            onEdit={onEdit} 
-          />
-        ))}
-        {count === 0 && <EmptyState text={`Nenhuma tarefa em '${title}'`} />}
-      </div>
-    </div>
-  );
-}
-
-function TaskCard({ task, tags, onMove, onDelete, onEdit }) {
-  // Encontrar a tag correspondente ou usar fallback se foi deletada
-  const tagData = tags.find(t => t.id === task.tagId) || { label: 'Geral', color: 'bg-slate-100 text-slate-500 border-slate-200' };
-
-  return (
-    <div 
-      onClick={() => onEdit(task)}
-      className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 group hover:shadow-md transition-all relative cursor-pointer hover:border-blue-300"
-    >
-      <div className="flex justify-between items-start mb-2">
-        <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${tagData.color}`}>
-          {tagData.label}
-        </span>
-        <button 
-          onClick={(e) => onDelete(task.id, e)}
-          className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"
-          title="Excluir"
-        >
-          <Trash2 size={14} />
-        </button>
-      </div>
-      
-      <h4 className="font-semibold text-slate-800 mb-1 leading-tight">{task.title}</h4>
-      {task.description && (
-        <p className="text-sm text-slate-500 line-clamp-3 mb-3 whitespace-pre-line">{task.description}</p>
-      )}
-      
-      <div className="flex items-center justify-between pt-2 mt-2 border-t border-slate-100">
-        <span className="text-[10px] text-slate-400">{task.createdAt}</span>
-        
-        <div className="flex gap-1">
-          {task.status !== 'todo' && (
-            <button 
-              onClick={(e) => onMove(task.id, task.status === 'done' ? 'doing' : 'todo', e)}
-              className="p-1 hover:bg-slate-100 rounded text-slate-500"
-              title="Voltar status"
-            >
-              <ArrowRight size={16} className="rotate-180" />
-            </button>
-          )}
-          
-          {task.status !== 'done' && (
-            <button 
-              onClick={(e) => onMove(task.id, task.status === 'todo' ? 'doing' : 'done', e)}
-              className="p-1 hover:bg-blue-50 rounded text-blue-600 font-bold"
-              title="Avançar status"
-            >
-              <ArrowRight size={16} />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EmptyState({ text }) {
-  return (
-    <div className="h-full flex flex-col items-center justify-center p-6 text-slate-400 border-2 border-dashed border-slate-200 rounded-lg">
-      <div className="text-center text-sm">{text}</div>
-    </div>
-  );
-}
+    </script>
+</body>
+</html>
